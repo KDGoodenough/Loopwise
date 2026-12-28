@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141e2e">
+<title>Loopwise · Circuit puzzle</title>
+<link rel="icon" type="image/svg+xml" href="./mark.svg?v=0724084d3f3f">
+<link rel="stylesheet" href="style.css?v=0724084d3f3f">
+<script defer src="engine.js?v=0724084d3f3f"></script>
+<script defer src="layout.js?v=0724084d3f3f"></script>
+<script defer src="drawing.js?v=0724084d3f3f"></script>
+<script defer src="game.js?v=0724084d3f3f"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M9.3 9a2.78 2.78 0 0 1 5.45.65c0 2.2-2.75 2.25-2.75 4.1M12 17h.01"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16.5 10 21 14.5M21 10l-4.5 4.5"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="m9 5-5 5 5 5 M4 10h10a6 6 0 0 1 6 6v2"/></symbol>
+<symbol id="redo" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5 M20 10H10a6 6 0 0 0-6 6v2"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 4.5v5h5M4 9.5a8.25 8.25 0 1 1 .55 6.4"/></symbol>
+<symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H21m-3-3 3 3-3 3M3 18h2.5c1.7 0 3-1.3 4.2-3M14.4 9c1.25-1.8 2.5-3 4.1-3H21m-3-3 3 3-3 3"/></symbol>
+<symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="2.9" d="M8 8h.01M16 16h.01M8 16h.01M16 8h.01M12 12h.01"/></symbol>
+<symbol id="fixed" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.6"/><circle cx="4.3" cy="18.3" r="2.6"/><circle cx="19.7" cy="18.3" r="2.6"/><path d="m5.6 16 5.1-8.7m2.6 0 5.1 8.7M7 18.3h10"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6.5 3h11v6a5.5 5.5 0 0 1-11 0zM6 5H2.5c0 4 1 6 4.5 6m11-6h3.5c0 4-1 6-4.5 6m-5 4v5m-4 1h8"/></symbol>
+<symbol id="leftmouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14m-7 0V2"/><path fill="currentColor" d="M5 10V9a7 7 0 0 1 7-7v8z"/></symbol>
+<symbol id="rightmouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14m-7 0V2"/><path fill="currentColor" d="M19 10V9a7 7 0 0 0-7-7v8z"/></symbol>
+</defs>
+</svg>
+<main>
+<header>
+<h1><img src="mark.svg?v=0724084d3f3f" alt="">Loopwise</h1>
+<nav><button id="instructions"><svg><use href="#help"/></svg>How to play</button>
+<span class="sep"></span>
+<button id="sound" class="icon" title="Mute sound" aria-label="Mute sound"><svg><use href="#volume"/></svg></button></nav>
+</header>
+<section class="game" aria-label="Circuit puzzle">
+<div class="field">
+<div class="head">
+<div class="score" aria-live="polite">
+<div class="scoreline"><span id="scoreLabel">Components</span><strong id="count">1</strong><span class="slash">/</span><b id="target"></b></div>
+<div class="bar" id="progress"></div>
+</div>
+<div class="tools">
+<div class="group">
+<button class="icon" id="back" title="Undo (Ctrl+Z)" aria-label="Undo"><svg><use href="#undo"/></svg></button>
+<button class="icon" id="forward" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg><use href="#redo"/></svg></button>
+<span class="sep"></span>
+<button class="icon" id="restart" title="Reset graph (R)" aria-label="Reset graph"><svg><use href="#reset"/></svg></button>
+</div>
+</div>
+</div>
+<div id="stage">
+<svg id="board" aria-label="Graph with interactive vertices" role="group"></svg>
+</div>
+<div id="notice" role="status" hidden></div>
+</div>
+<div class="controls">
+<div class="modes" role="group" aria-label="Graph type">
+<button id="random" aria-pressed="true"><svg><use href="#dice"/></svg>Random</button>
+<button id="fixedMode" aria-haspopup="dialog" aria-pressed="false"><svg><use href="#fixed"/></svg>Fixed</button>
+</div>
+<span class="sep"></span>
+<div id="sizeControl">
+<span>Vertices</span>
+<div class="stepper"><button class="icon" id="smaller" aria-label="Fewer vertices"><svg><use href="#minus"/></svg></button>
+<output id="size">8</output>
+<button class="icon" id="larger" aria-label="More vertices"><svg><use href="#plus"/></svg></button></div>
+</div>
+<div id="choices" hidden><button id="preset" aria-haspopup="dialog" aria-label="Choose a fixed graph"><span id="selectedName"></span></button><svg><use href="#down"/></svg></div>
+<button id="new" class="primary"><svg><use href="#shuffle"/></svg><span>New graph</span></button>
+</div>
+</section>
+<footer>
+<span class="mouse"><svg><use href="#leftmouse"/></svg>Click to split or switch</span><i class="mouse"></i>
+<span class="mouse"><svg><use href="#rightmouse"/></svg>Right-click to restore</span>
+<span class="touch">Tap to split or switch</span><i class="touch"></i><span class="touch">Hold to restore</span>
+</footer>
+</main>
+<dialog id="library" aria-labelledby="graphTitle">
+<div class="catalogHeader">
+<h2 id="graphTitle">Fixed graphs <span id="total"></span></h2>
+<button class="icon" id="closeLibrary" aria-label="Close graph list"><svg><use href="#close"/></svg></button>
+</div>
+<div id="catalog"></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<button class="icon" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+<h2 id="guideTitle">How to play</h2>
+<p>Split the graph into as many separate circuits as you can. Every edge must belong to exactly one circuit.</p>
+<div id="examples" aria-hidden="true"></div>
+<p><strong>Click a vertex</strong> to pair its four ends. Click again to cycle through the three pairings. A gap at a crossing means the strands pass over each other.</p>
+<p><strong>Right-click or press and hold</strong> to join the vertex again. Each connected component gets its own colour.</p>
+<p><strong>Reach the target</strong> to win. The counter shows connected components until you split the last vertex. Then each colour is a separate circuit.</p>
+<p class="tip">Changing the size starts a new graph. Fixed puzzles show their vertex count beside the name.</p>
+<button class="primary" id="play">Got it</button>
+</dialog>
+</body>
+</html>
