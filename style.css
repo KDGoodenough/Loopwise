@@ -64,7 +64,11 @@ nav button{font-size:15px}
 .stepper{gap:1px;padding:2px}
 .stepper .icon{width:39px;height:38px;border-radius:9px}
 .stepper svg{width:17px;height:17px;stroke-width:2.4}
-#size{text-align:center;width:34px;font-size:18px;color:var(--ink)}
+.sizePicker{position:relative}
+#size{appearance:none;text-align:center;text-align-last:center;width:54px;height:36px;border-radius:8px;padding:0 16px 0 2px;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+#size:hover{background:var(--hover)}
+#size option{background:var(--panel);color:var(--ink)}
+.stepper .sizePicker svg{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:14px;height:14px;pointer-events:none;color:var(--sub)}
 .primary{color:#f3f5ff;background:#5266cb;box-shadow:0 3px 6px #303fce22,inset 0 -2px #1c1c9025;height:48px;padding-inline:22px;border-radius:13px}
 #new{margin-left:auto;gap:11px;min-width:160px}
 #choices{position:relative;min-width:0}

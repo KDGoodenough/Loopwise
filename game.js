@@ -5,9 +5,14 @@
   const buildQuery = new URL(document.currentScript.src).search;
   const library=$('library'), catalog=$('catalog');
   let selected=0;
-  const palette=['#849aff','#45d1b4','#ff8968','#d497ff','#efc367','#54c1ed','#fc82b6','#a2d571','#e4a393','#72e6d9','#aa9cff'];
-  let graph,geo,solution,components,past=[],future=[],frame,mode='random',size=8,randomFrame,fixedFrame;
-  let hold,press,sound=true,ctx,job;
+  // A simple 4-regular graph has at most floor(2n/3) circuits.
+  const palette=['#849aff','#45d1b4','#ff8968','#d497ff','#efc367','#54c1ed','#fc82b6','#a2d571',
+    '#e4a393','#72e6d9','#aa9cff','#f4e97f','#ff697f','#6ab58a','#d7dfee','#e677ec'];
+  const query=new URLSearchParams(location.search);
+  const requested=Number(query.get('n'));
+  let size=Number.isInteger(requested)&&requested>=1&&requested<=Engine.MAX_VERTICES?requested:8;
+  let graph,geo,solution,components,past=[],future=[],frame,mode='random',randomFrame,fixedFrame;
+  let hold,press,sound=true,ctx,job,idleWorker;
   const cache=new WeakMap();
   function ping(win=false){
     if(!sound||!window.AudioContext)return;
@@ -100,8 +105,11 @@
     board.classList.remove('deal');
     measure(true);
     stage.classList.remove('waiting');
-    void board.clientWidth;
-    board.classList.add('deal');
+    // Show expensive boards at full opacity on the first frame.
+    if(graph.n<=15){
+      void board.clientWidth;
+      board.classList.add('deal');
+    }
   }
   function prepare(g){
     const width=stage.clientWidth,height=stage.clientHeight;
@@ -117,8 +125,10 @@
     if(solution||g.n<9||!window.Worker||!width||!height){fallback();return}
     stage.classList.add('waiting');
     try{
-      const current=new Worker('puzzle-worker.js'+buildQuery);
-      job=current;
+      // Reuse a finished worker so the next puzzle can start immediately.
+      // load() still terminates an unfinished job when the player skips it.
+      const current=idleWorker||new Worker('puzzle-worker.js'+buildQuery);
+      idleWorker=null;job=current;
       current.onerror=e=>{if(current===job){e.preventDefault();fallback()}};
       current.onmessage=({data})=>{
         if(job!==current||graph!==g)return;
@@ -129,7 +139,8 @@
           solution={max:data.max};
           if(cache.has(g))cache.get(g).solution=solution;
           score();
-          current.terminate();job=null;
+          current.onerror=current.onmessage=null;
+          job=null;idleWorker=current;
         }
       };
       current.postMessage({graph:g,width,height});
@@ -144,7 +155,7 @@
     past=saved?.past||[];future=saved?.future||[];frame=saved?.frame||blank();
     geo=null;
     $('size').value=size;
-    $('smaller').disabled=size===1;$('larger').disabled=size===15;
+    $('smaller').disabled=size===1;$('larger').disabled=size===Engine.MAX_VERTICES;
     refresh();prepare(g);
   }
   function start(){load(Engine.random(size));ping()}
@@ -278,8 +289,10 @@
     if(mode==='random')start();
     else choose((selected+1)%Engine.fixed.length);
   };
-  $('larger').onclick=()=>{size=Math.min(15,size+1);start()};
-  $('smaller').onclick=()=>{size=Math.max(1,size-1);start()};
+  for(let n=1;n<=Engine.MAX_VERTICES;n++)$('size').add(new Option(n,n));
+  $('size').onchange=()=>{size=Number($('size').value);start()};
+  $('larger').onclick=()=>{size++;start()};
+  $('smaller').onclick=()=>{size--;start()};
   $('instructions').onclick=()=>guide.showModal();
   $('dismiss').onclick=$('play').onclick=()=>guide.close();
   guide.onclick=e=>{
@@ -295,7 +308,7 @@
     return '<svg viewBox="-36 -36 72 72">'+Drawing.render({nodes:[n],paths,radius:22,stroke:5,scale:1},[state],colors,palette).replace('tabindex="0"','')+'</svg>';
   }).join('');
   load(Engine.random(size));
-  if(new URLSearchParams(location.search).has('fixed'))browse();
+  if(query.has('fixed'))browse();
   let timer;
   new ResizeObserver(()=>{clearTimeout(timer);timer=setTimeout(measure,75)}).observe(stage);
 })();

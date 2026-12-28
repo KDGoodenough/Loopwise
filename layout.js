@@ -17,6 +17,8 @@
 
   function arrange(graph, ratio) {
     const n = graph.n, rand = randomSource(graph);
+    const large = n > 15;
+    const start = performance.now();
     const W = Math.sqrt(0.75 * n * ratio), H = W / ratio;
     const x = new Float64Array(n), y = new Float64Array(n);
     const lanes = new Uint8Array(n * n);
@@ -81,6 +83,7 @@
           if (along <= 0 || along >= d2) continue;
           const clear = gap[e] - Math.abs(cross)*r;
           if (clear > 0) sum += 40*clear*clear;
+          if (large && polish && clear > 0.18) sum += 350*(clear-0.18)**2;
         }
         if (sum > cutoff) return sum;
       }
@@ -105,7 +108,7 @@
         for (let j = 0; j < intersections; ++j) {
           const ax = crossingX[j]-cx, ay = crossingY[j]-cy;
           const d2 = ax*ax + ay*ay;
-          if (d2 < 0.14) sum += 80 * (0.14-d2)**2;
+          if (d2 < 0.14) sum += (large && polish ? 300 : 80) * (0.14-d2)**2;
         }
         crossingX[intersections] = cx;
         crossingY[intersections++] = cy;
@@ -119,8 +122,12 @@
     const clamp = (v, max) => Math.min(max, Math.max(0, v));
     // Independent annealing starts explore different cyclic orders. Large
     // moves cross topological barriers; fine moves adjust local spacing.
-    const passes = 6;
+    // Measure complete attempts on this device. Leave time for curve
+    // scoring, worker startup, the exact solver and the entrance animation.
+    const passes = large ? 4 : 6;
+    const budget = 900;
     for (let run = 0; run < passes; ++run) {
+      if (run && (performance.now()-start) * (1 + 1/run) > budget) break;
       for (let i = 0; i < n; ++i) {
         const a = 2*Math.PI*i/n;
         x[i] = W * (run % 2 ? rand() : 0.5 + 0.5*Math.cos(a));
@@ -131,6 +138,7 @@
       bestX.set(x); bestY.set(y);
       const steps = 320*n, cooling = Math.pow(0.0007/5, 1/steps);
       for (let step = 0, temp = 5; step < steps; ++step, temp *= cooling) {
+        if (step % 128 === 127 && performance.now()-start >= budget) break;
         const i = (rand()*n)|0, ox = x[i], oy = y[i];
         const type = rand();
         let j = -1;
@@ -166,8 +174,9 @@
       polish = true;
       let best = cost(Infinity);
       // Finish with small deterministic coordinate improvements.
-      for (let delta = 0.07; delta > 0.001; delta *= 0.66) {
-        for (let lap = 0; lap < 3; ++lap) {
+      for (let delta = large ? 0.12 : 0.07; delta > 0.001; delta *= 0.66) {
+        if (performance.now()-start > budget+100) break;
+        for (let lap = 0; lap < (large ? 2 : 3); ++lap) {
           for (let i = 0; i < n; ++i) {
             for (let axis = 0; axis < 2; ++axis) {
               const z = axis ? y : x, old = z[i], bound = axis ? H : W;
@@ -257,10 +266,11 @@
             const x = p.x + u*dx, y = p.y + u*dy;
             const sin2 = det*det / ((dx*dx + dy*dy) * (prev.dx*prev.dx + prev.dy*prev.dy));
             sum += 4 + 0.9/(0.05+sin2);
+            if (graph.n > 15) sum += 60*Math.max(0,0.3-sin2);
             if (a === b || prev.loop) sum += 12;
             for (const c of crossings) {
               const d = (x-c.x)**2 + (y-c.y)**2;
-              if (d < 2000) sum += 70*(1-d/2000)**2;
+              if (d < 2000) sum += (graph.n > 15 ? 150 : 70)*(1-d/2000)**2;
             }
             crossings.push({x,y});
           }

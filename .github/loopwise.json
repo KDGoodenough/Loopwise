@@ -1,17 +1,17 @@
 {
-  "version": 3,
+  "version": 4,
   "files": {
     ".nojekyll": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
-    "drawing.js": "c62c5e3145b25198bb010cb5122308b233f873b7",
-    "engine.js": "a2cb6199f7c0199ca760ce5753d036edadb19cf4",
+    "drawing.js": "59495612702562f3d500189e69851aada2907bde",
+    "engine.js": "e28ef2d5b113af136f8dfd37310ac85061eef600",
     "fonts/DMSans_400Regular.ttf": "b25fc0cc1cf3bd9cdd22e5a37f505f4d9fec474b",
     "fonts/DMSans_700Bold.ttf": "9f76feea48cd30da9fbc6a36ffda0e0836b6a052",
     "fonts/OFL.txt": "4430b85ac62998e2edb914360f9ebdfe43f4deaa",
-    "game.js": "4280f7d263396a5b00ee5501bc144b227c158ee5",
-    "index.html": "48aee54b05db25e7c66e950aa323d8b689bf1300",
-    "layout.js": "d38619eb0fc8c3ceaa52302c8bd05ec9aefd625b",
+    "game.js": "c5c985fe28a8b90f23b7e405e0bcee3e874b3664",
+    "index.html": "c74cfb66f4524a4301038b94f6b32fab493c496b",
+    "layout.js": "67201a06767e5d9e629fd9def576cd60ef142749",
     "mark.svg": "5206927c567e113ae4c621274c1a712d492a75a3",
-    "puzzle-worker.js": "7e0a28ccd83e5062f35df5c5bbcd541802d2a064",
-    "style.css": "34d5f6a6cc40cf07ea301d3ea56abdfbdef5eba7"
+    "puzzle-worker.js": "0fd6b9852074f44f683eac6d78e2d603731b1154",
+    "style.css": "2038b41d8b055a45d747c17df356e2f144275d35"
   }
 }

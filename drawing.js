@@ -146,7 +146,9 @@
       const handle=(u,v)=>{
         const angle=Math.abs(wrap(u.a-bearing(u.node,v.node)));
         const amount=(p.lanes>1?.37:.32)*d-radius*.66;
-        return move(u.tip,u.a,Math.max(16,Math.min(149,amount*(1+Math.min(.4,angle*.39)))));
+        // Keep long strands close to the crossing positions planned by Layout.
+        const limit=n>15?45:149;
+        return move(u.tip,u.a,Math.max(16,Math.min(limit,amount*(1+Math.min(.4,angle*.39)))));
       };
       return [[p.tip,handle(p,q),handle(q,p),q.tip]];
     });

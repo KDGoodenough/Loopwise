@@ -4,10 +4,15 @@
 (() => {
   'use strict';
 
+  const MAX_VERTICES = 24;
+  function checkSize(n) {
+    if (!Number.isInteger(n) || n < 1 || n > MAX_VERTICES)
+      throw new Error('Choose a graph with 1 to ' + MAX_VERTICES + ' vertices.');
+  }
+
   function validate(graph) {
     const { n, edges } = graph || {};
-    if (!Number.isInteger(n) || n < 1 || n > 15)
-      throw new Error('Choose a graph with 1 to 15 vertices.');
+    checkSize(n);
     if (!Array.isArray(edges) || edges.length !== 2 * n)
       throw new Error('A four-regular graph on ' + n + ' vertices requires ' + (2 * n) + ' edges.');
     const degree = new Uint8Array(n);
@@ -68,13 +73,19 @@
     return Array.from(groups.values());
   }
 
-  // Exhaustively visit every one of the 3^n complete assignments. Each
-  // partial assignment leaves paths between unpaired half-edges. 'mate'
-  // links their two free ends. Initially each path is one edge.
+  // Exact branch and bound. Number free ends by 4 * vertex + local
+  // position, in the same order as incidences(). Each remaining path
+  // acts as a single edge between its two free ends.
   function solve(graph) {
-    const ports = incidences(graph);
-    const mate = Uint8Array.from({ length: 4 * graph.n }, (_, i) => i ^ 1);
-    const current = new Array(graph.n);
+    validate(graph);
+    const { n, edges } = graph;
+    const mate = new Uint8Array(4 * n), next = new Uint8Array(n);
+    for (const [u, v] of edges) {
+      const a = 4 * u + next[u]++, b = 4 * v + next[v]++;
+      mate[a] = b;
+      mate[b] = a;
+    }
+    const current = new Array(n).fill(0);
     let max = -1, states;
     function connect(a, b) {
       const x = mate[a], y = mate[b];
@@ -88,26 +99,45 @@
       mate[mate[a]] = a;
       mate[mate[b]] = b;
     }
-    function visit(v, count) {
-      if (v === graph.n) {
+    function pair(v, s, left, count) {
+      current[v] = s;
+      const a = 4 * v, b = a + s, c = a + (s === 1 ? 2 : 1), d = c ^ s;
+      const closed = connect(a, b) + connect(c, d);
+      visit(left - 1, count + closed);
+      undo(c, d);
+      undo(a, b);
+      current[v] = 0;
+    }
+    function visit(left, count) {
+      if (!left) {
         if (count > max) {
           max = count;
           states = current.slice();
         }
         return;
       }
-      const p = ports[v];
-      for (let s = 1; s <= 3; s++) {
-        current[v] = s;
-        const t = s === 1 ? 2 : 1;
-        const a = p[0], b = p[s], c = p[t], d = p[t ^ s];
-        const closed = connect(a, b) + connect(c, d);
-        visit(v + 1, count + closed);
-        undo(c, d);
-        undo(a, b);
+      // Some optimum always isolates a loop or a pair of parallel paths.
+      // Cutting the pair out of two circuits leaves a 2-cycle and a
+      // spliced circuit. Cutting it out of one cannot reduce the count.
+      let choice;
+      for (let v = 0; v < n; v++) {
+        if (current[v]) continue;
+        choice = v;
+        const i = 4 * v;
+        const a = mate[i] >> 2, b = mate[i+1] >> 2;
+        const c = mate[i+2] >> 2, d = mate[i+3] >> 2;
+        // When both edges are loops all four neighbours coincide.
+        if (a === v) return pair(v, mate[i] & 3, left, count);
+        if (a === b || c === d) return pair(v, 1, left, count);
+        if (a === c || b === d) return pair(v, 2, left, count);
+        if (a === d || b === c) return pair(v, 3, left, count);
       }
+      // The residual graph is simple. Each circuit uses at least three
+      // of its 2 * left edges. Stop once this branch cannot beat max.
+      const limit = count + Math.floor(2 * left / 3);
+      for (let s = 1; s <= 3 && max < limit; s++) pair(choice, s, left, count);
     }
-    visit(0, 0);
+    visit(n, 0);
     return { max, states };
   }
 
@@ -127,11 +157,11 @@
   // has exactly (4!)^n preimages under random stub pairing. Reject an
   // entire trial at its first loop or repeated edge, never just that edge.
   function random(n, seed = Math.floor(Math.random() * 4294967296)) {
-    if (!Number.isInteger(n) || n < 1 || n > 15) throw new Error('Choose 1 to 15 vertices.');
+    checkSize(n);
     const rng = generator(seed);
     const stubs = Array.from({ length: 4 * n }, (_, i) => i >> 2);
     const untouched = new Array(n).fill(0);
-    const neighbours = new Uint16Array(n);
+    const neighbours = new Uint32Array(n);
     const make = edges => ({n, edges, name:'Random graph', seed});
     // Below 5, use every available pair once, avoid loops whenever
     // possible, then fill the degree deficit with a minimum of repeats.
@@ -280,5 +310,5 @@
   // END GENERATED TARGETS
   for (const graph of fixed) graph.max = targets[graph.seed];
 
-  globalThis.Engine = { random, fixed, validate, components, solve };
+  globalThis.Engine = { MAX_VERTICES, random, fixed, validate, components, solve };
 })();
