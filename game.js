@@ -12,7 +12,7 @@
   const requested=Number(query.get('n'));
   let size=Number.isInteger(requested)&&requested>=1&&requested<=Engine.MAX_VERTICES?requested:8;
   let graph,geo,solution,components,past=[],future=[],frame,mode='random',randomFrame,fixedFrame;
-  let hold,press,sound=true,ctx,job,idleWorker;
+  let hold,press,sound=false,ctx,job,idleWorker;
   const cache=new WeakMap();
   function ping(win=false){
     if(!sound||!window.AudioContext)return;

@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "files": {
     ".nojekyll": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
     "drawing.js": "59495612702562f3d500189e69851aada2907bde",
@@ -7,8 +7,8 @@
     "fonts/DMSans_400Regular.ttf": "b25fc0cc1cf3bd9cdd22e5a37f505f4d9fec474b",
     "fonts/DMSans_700Bold.ttf": "9f76feea48cd30da9fbc6a36ffda0e0836b6a052",
     "fonts/OFL.txt": "4430b85ac62998e2edb914360f9ebdfe43f4deaa",
-    "game.js": "c5c985fe28a8b90f23b7e405e0bcee3e874b3664",
-    "index.html": "c74cfb66f4524a4301038b94f6b32fab493c496b",
+    "game.js": "14b48a762ad626ad6d9d0ef8a91d8dfb3db6d018",
+    "index.html": "3ce6e7543fe0592aa5c1f5bb0b03ab53b145e3e8",
     "layout.js": "67201a06767e5d9e629fd9def576cd60ef142749",
     "mark.svg": "5206927c567e113ae4c621274c1a712d492a75a3",
     "puzzle-worker.js": "0fd6b9852074f44f683eac6d78e2d603731b1154",
